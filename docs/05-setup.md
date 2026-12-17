@@ -44,6 +44,8 @@ Add these for **Production only**, marked sensitive:
 | `HEALTH_SECRET` | Only once a site has a health endpoint |
 | `SENTRY_CRON_URL` | Check-in URL of the outside cron monitor |
 
+Give the cron monitor the schedule `*/15 * * * *` in UTC, a 10-minute margin, and an alert after two failures in a row. Use the same `HEALTH_SECRET` in the controller and in each site with a health endpoint.
+
 The schedule is every 15 minutes and is set by the build.
 
 ## 4. Check it

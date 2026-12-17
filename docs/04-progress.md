@@ -9,19 +9,22 @@ date: 2026-12-17
 |---|---|
 | Design | Accepted 2026-12-17 |
 | Foundations | Done |
-| 1. Watch | In progress: checks, incidents, state store, schedule and issue opening built, not yet deployed. Browser journeys and error source still to do |
+| 1. Watch | In progress: checks, incidents, state store, schedule and issue opening running on both pilots. Browser journeys, error source and deploy drift still to do |
 | 2. Tell | Not started |
 | 3. Fix | Not started |
 | 4. Release | Not started |
 | 5. Record | Not started |
 
-Every incident class on every site is at rung 1 or below. Nothing is deployed and nothing acts on a real site yet.
+Every incident class on every site is at rung 1 or below. The controller runs every 15 minutes with the kill switch off, so it can open and comment on issues and nothing more.
 
 ## Waiting on the owner
 
 | Item | Blocks |
 |---|---|
-| Set up the database and controller, following `05-setup.md` | Running slice 1 for real |
+| Turn on Site A's conversion check in the private config | Spotting a form that can't send |
+| Health endpoint on Site B, built in that site's own repo | Conversion check on Site B |
+| Decide on a separate read-only token for build sessions | Checking live results without asking the owner |
+| Confirm the error-tracking account has no payment card | Being sure the trial ends at no cost |
 | Create the dedicated Claude workspace with a $30 monthly limit | Slice 3 |
 | Set "allowed to merge" on `dev` to Maintainers in both pilots (D-07) | Slice 3 |
 
@@ -37,3 +40,6 @@ Every incident class on every site is at rung 1 or below. Nothing is deployed an
 - **2026-12-17:** workspace, config schemas and rung logic added, with tests that every unreadable input fails closed.
 - **2026-12-17:** private config repo created, and the bot's read-only role on it confirmed. Uptime, conversion, heartbeat, TLS and mail DNS checks added, with incident confirmation, dedupe and safe quoting of untrusted text. Run once by hand against both pilots. The conversion check is tested locally only, because neither pilot has the health endpoint yet.
 - **2026-12-17:** controller built: a 15-minute tick, Postgres state with a restricted role, and issue opening behind the policy, stored rung and kill switch. Tests run the real SQL as that role. New class `tls-expiry`, capped at rung 1.
+- **2026-12-17:** controller deployed. First full cycle on a real fault: a missing DMARC record was found, confirmed by a second look, reported in one issue, fixed by the owner and confirmed fixed by the bot.
+- **2026-12-17:** outside cron monitor connected. Two faked failures produced one alert email, and the next real run cleared it. A controller that stops checking in altogether hasn't been tested.
+- **2026-12-17:** a manual send found that Site A's contact form had no mail settings in production and still thanked visitors. Settings added and a real send confirmed. The form now shows an error when nothing is sent, and the site has a health endpoint for the conversion check.
