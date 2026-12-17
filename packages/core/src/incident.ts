@@ -30,9 +30,18 @@ export function isConfirmed(results: readonly CheckResult[], rule: ConfirmRule):
   return newest.at.getTime() - oldest.at.getTime() >= rule.spanMs;
 }
 
-/** Same site, class, route and reason means same incident. JSON keeps the parts unambiguous. */
-export function fingerprint(r: Pick<CheckResult, "site" | "cls" | "route" | "reason">): string {
-  return JSON.stringify([r.site, r.cls, r.route, r.reason]);
+/**
+ * What makes two failures the same incident. JSON keeps the parts unambiguous.
+ * `signature` is the check's name for our own checks, so one outage that shows up first as a
+ * timeout and then as a 500 stays one incident. For application errors it is the error group.
+ */
+export function fingerprint(parts: {
+  site: string;
+  cls: IncidentClass;
+  route: string;
+  signature: string;
+}): string {
+  return JSON.stringify([parts.site, parts.cls, parts.route, parts.signature]);
 }
 
 export const REOPEN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;

@@ -1,6 +1,6 @@
 # estate-monitor
 
-> **Status: pilot, early build.** The design is settled and the policy core exists. Nothing is deployed, nothing monitors a real site yet, and no fix has been made by this system. [Progress](docs/04-progress.md) says exactly where things stand.
+> **Status: pilot, early build.** The design is settled and the monitoring controller is built and tested. Nothing is deployed, nothing monitors a real site on a schedule yet, and no fix has been made by this system. [Progress](docs/04-progress.md) says exactly where things stand.
 
 A monitoring and self-healing control plane for a small estate of Vercel-hosted sites, built on **earned autonomy**: the system may only do, for each kind of incident, what its track record has justified. It is a working implementation of the ideas in [Earned Autonomy](https://dev.to/groundedarchitect/earned-autonomy-1pll).
 
@@ -38,14 +38,18 @@ Needs Node 22.13 or later and pnpm 12.
 
 ```sh
 pnpm install
-pnpm check   # formatting, lint, types and tests
+pnpm check   # formatting, lint, types, tests and build
 ```
 
-| Path            | What's there                                                     |
-| --------------- | ---------------------------------------------------------------- |
-| `packages/core` | Config schemas and rung logic. No I/O, so it tests without mocks |
-| `examples`      | Fictional site and policy files                                  |
-| `docs`          | Brief, architecture, decisions, progress                         |
+| Path                 | What's there                                                                     |
+| -------------------- | -------------------------------------------------------------------------------- |
+| `apps/controller`    | The scheduled tick: runs checks, keeps state, opens issues                       |
+| `packages/core`      | Config schemas, incident rules and rung logic. No I/O, so it tests without mocks |
+| `packages/checks`    | Uptime, conversion, heartbeat, TLS and mail DNS checks                           |
+| `packages/providers` | Git host interface, with GitLab behind it                                        |
+| `db`                 | Database schema and the controller's restricted role                             |
+| `examples`           | Fictional site and policy files                                                  |
+| `docs`               | Brief, architecture, decisions, progress and [setup](docs/05-setup.md)           |
 
 ## Licence
 

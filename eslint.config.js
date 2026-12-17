@@ -2,7 +2,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/node_modules/", "**/dist/", "**/.next/", "coverage/"] },
+  { ignores: ["**/node_modules/", "**/dist/", "**/.next/", "**/.vercel/", "coverage/"] },
   js.configs.recommended,
   {
     files: ["**/*.ts"],
@@ -11,6 +11,7 @@ export default tseslint.config(
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
   },
+  { files: ["**/*.mjs"], languageOptions: { globals: { URL: "readonly" } } },
   {
     // The rules that limit autonomy must stay testable without mocks.
     files: ["packages/core/src/**/*.ts"],

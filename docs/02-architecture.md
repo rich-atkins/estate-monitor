@@ -85,7 +85,7 @@ examples/            fictional site and policy files
 
 | Check | Frequency | Opens an incident when |
 |---|---|---|
-| HTTP status and latency on a **static** route | 15 min | It fails, then fails again at least 60 s later |
+| HTTP status and latency on a **static** route | 15 min | It fails, then fails again at least 60 s later. Every check below uses this re-check |
 | Conversion-path config check (section 3.1) | 15 min | Same rule |
 | Browser journeys (home, forms, signup, quiz) | 3 hours | Two consecutive runs fail |
 | Pipeline heartbeat | Once after each expected publish window | No new edition by the deadline |
@@ -124,9 +124,9 @@ any state -> needs_human
 - **Classification is rules first.** The LLM is asked only when no rule matches, and can only choose from the known classes or answer `unknown`. `unknown` always goes to a human.
 - **Known noise is a class, not a filter.** Cold-start timeouts and stale-client errors are recorded and counted but don't notify. If their rate jumps, that is a new incident.
 
-Starting classes: `journey-failure`, `runtime-error`, `broken-link`, `build-failure`, `dependency-patch`, `copy-typo`, `pipeline-missed-run`, `env-missing-in-prod`, `rsc-boundary-error`, `deploy-drift`, `analytics-not-collecting`, `mail-dns`, and the noise classes `db-cold-start-timeout` and `stale-server-action`.
+Starting classes: `journey-failure`, `runtime-error`, `broken-link`, `build-failure`, `dependency-patch`, `copy-typo`, `pipeline-missed-run`, `env-missing-in-prod`, `rsc-boundary-error`, `deploy-drift`, `analytics-not-collecting`, `mail-dns`, `tls-expiry`, and the noise classes `db-cold-start-timeout` and `stale-server-action`.
 
-Some classes have a **permanent ceiling of rung 1**, because the fix lies in a no-touch area or outside the repo: `env-missing-in-prod`, `mail-dns`, `pipeline-missed-run`, `deploy-drift`.
+Some classes have a **permanent ceiling of rung 1**, because the fix lies in a no-touch area or outside the repo: `env-missing-in-prod`, `mail-dns`, `tls-expiry`, `pipeline-missed-run`, `deploy-drift`.
 
 ### The tick
 
