@@ -4,6 +4,7 @@ import {
   checkMailDns,
   checkTls,
   checkUptime,
+  type Journey,
   type Outcome,
 } from "@estate-monitor/checks";
 import type { CheckName, IncidentClass, Site } from "@estate-monitor/core";
@@ -15,8 +16,15 @@ export interface Probe {
   run: (now: Date) => Promise<Outcome>;
 }
 
+export interface ProbeTools {
+  healthSecret: string | undefined;
+  /** Runs a journey in an isolated browser. Only the journeys endpoint has one. */
+  walk?: (journey: Journey) => Promise<Outcome>;
+}
+
 /** Turns a site's config into the checks it needs. */
-export function probesFor(site: Site, check: CheckName, healthSecret: string | undefined): Probe[] {
+export function probesFor(site: Site, check: CheckName, tools: ProbeTools): Probe[] {
+  const { healthSecret, walk } = tools;
   const { heartbeat, mail_domain } = site;
   switch (check) {
     case "uptime":
@@ -61,5 +69,16 @@ export function probesFor(site: Site, check: CheckName, healthSecret: string | u
       return [
         { check, route: mail_domain, cls: () => "mail-dns", run: () => checkMailDns(mail_domain) },
       ];
+    case "journey": {
+      if (!walk) throw new Error("No browser is available for journeys");
+      const pages = new Map<string, string | undefined>([["/", undefined]]);
+      for (const { page, submits } of site.conversion_paths) pages.set(page, submits);
+      return [...pages].map(([page, submits]) => ({
+        check,
+        route: page,
+        cls: () => "journey-failure",
+        run: () => walk({ url: site.url, page, submits }),
+      }));
+    }
   }
 }

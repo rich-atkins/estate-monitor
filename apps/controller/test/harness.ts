@@ -77,6 +77,7 @@ export async function world() {
         : [],
   };
   return {
+    deps,
     store,
     query,
     owner,

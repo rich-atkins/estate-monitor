@@ -9,7 +9,7 @@ date: 2026-12-17
 |---|---|
 | Design | Accepted 2026-12-17 |
 | Foundations | Done |
-| 1. Watch | In progress: checks, incidents, state store, schedule and issue opening running on both pilots. Browser journeys, error source and deploy drift still to do |
+| 1. Watch | In progress: checks, incidents, state store, schedule and issue opening running on both pilots. Browser journeys built, not yet deployed. Error source and deploy drift still to do |
 | 2. Tell | Not started |
 | 3. Fix | Not started |
 | 4. Release | Not started |
@@ -43,3 +43,4 @@ Every incident class on every site is at rung 1 or below. The controller runs ev
 - **2026-12-17:** controller deployed. First full cycle on a real fault: a missing DMARC record was found, confirmed by a second look, reported in one issue, fixed by the owner and confirmed fixed by the bot.
 - **2026-12-17:** outside cron monitor connected. Two faked failures produced one alert email, and the next real run cleared it. A controller that stops checking in altogether hasn't been tested.
 - **2026-12-17:** a manual send found that Site A's contact form had no mail settings in production and still thanked visitors. Settings added and a real send confirmed. The form now shows an error when nothing is sent, and the site has a health endpoint for the conversion check.
+- **2026-12-17:** browser journeys built. Each one runs in a throwaway sandbox that can reach one site and holds no credentials. Tested in a real Chrome against a local site, including proof that a submitted form never reaches the server. The built script was also run by hand from a laptop against both pilots, with nothing submitted: all four pages open, and Site A's form submits. Site B's form has a human check, so it is only opened. The sandbox itself hasn't been run yet.

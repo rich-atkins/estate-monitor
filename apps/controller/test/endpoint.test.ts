@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAuthorised } from "../src/handler.ts";
+import { isAuthorised } from "../src/endpoint.ts";
 
 describe("isAuthorised", () => {
   const secret = "0123456789abcdef";
