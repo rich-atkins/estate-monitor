@@ -8,7 +8,7 @@ date: 2026-12-17
 | Slice | Status |
 |---|---|
 | Design | Accepted 2026-12-17 |
-| Foundations | In progress |
+| Foundations | Built, in review. CI waits for the owner to commit the workflow |
 | 1. Watch | Not started |
 | 2. Tell | Not started |
 | 3. Fix | Not started |
@@ -27,6 +27,11 @@ Every incident class on every site is at rung 1 or below. Nothing is deployed an
 | Set "allowed to merge" on `dev` to Maintainers in both pilots (D-07) | Slice 3 |
 | Commit this repo's CI workflow, which the bot can't push | Required status checks |
 
+## Carried forward
+
+- A CI check for private identifiers (threat T11). Its word list is itself private, so it has to come from a repository secret.
+
 ## Log
 
 - **2026-12-17:** bot identity verified. It can push branches, and is refused on workflow files and on direct pushes to `dev`. Architecture and all twelve decisions accepted.
+- **2026-12-17:** workspace, config schemas and rung logic added, with tests that every unreadable input fails closed.
