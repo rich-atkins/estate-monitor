@@ -22,6 +22,9 @@ Every incident class on every site is at rung 1 or below. The controller runs ev
 | Item | Blocks |
 |---|---|
 | Turn on Site A's conversion check in the private config | Spotting a form that can't send |
+| Health endpoint on Site B, built in that site's own repo | Conversion check on Site B |
+| Decide on a separate read-only token for build sessions | Checking live results without asking the owner |
+| Confirm the error-tracking account has no payment card | Being sure the trial ends at no cost |
 | Create the dedicated Claude workspace with a $30 monthly limit | Slice 3 |
 | Set "allowed to merge" on `dev` to Maintainers in both pilots (D-07) | Slice 3 |
 

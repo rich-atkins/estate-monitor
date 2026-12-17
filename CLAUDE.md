@@ -8,6 +8,12 @@ Read `docs/01-brief.md` section 3 (non-negotiables) first. They override everyth
 - Real site and policy files never go in `examples/`. They belong in the private config repo.
 - Casebook cases are synthetic or redacted.
 
+## Scope
+
+- Work only in this repo. Don't change code in a pilot site's repo unless the owner asks for it in the current session. Write up site bugs privately and tell the owner, who routes them.
+- The controller's Git host token is for the deployed controller only. Never use it for build work, reads included.
+- Read config by key name only, such as `git config --list --name-only`. Never print whole config or environment files.
+
 ## Branches and identity
 
 - Feature branch, then PR to `dev`. The owner merges. Never push to `dev` or `main`.
