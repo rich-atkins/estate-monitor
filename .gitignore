@@ -4,3 +4,13 @@ KICKOFF.md
 # Editor and OS files
 .idea/
 .DS_Store
+
+# Dependencies and build output
+node_modules/
+dist/
+.next/
+coverage/
+
+# Secrets and real estate config live elsewhere
+.env*
+!.env.example

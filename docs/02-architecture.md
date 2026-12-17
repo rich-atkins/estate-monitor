@@ -141,7 +141,7 @@ Ticks run every 15 minutes rather than every 5 for a reason. The free Postgres p
 A policy entry sets the **ceiling** for a class on a site. The database holds the **effective rung**, which can be lower but never higher.
 
 ```yaml
-# examples/policy/example-site.yaml
+# examples/policy/example-site.yaml (shortened)
 site: example-site
 limits:
   max_attempts: 2
@@ -149,14 +149,13 @@ limits:
   max_files: 8
   budget_usd_per_run: 2
 classes:
-  broken-link:
-    ceiling: 1
-    promote_to_2: { casebook: 100%, real_incidents: 3, triage_correct: 80% }
-  env-missing-in-prod:
-    ceiling: 1
-    permanent: true
-no_touch_extra: ["src/content/pricing.*"]
+  broken-link: { ceiling: 1 }
+  env-missing-in-prod: { ceiling: 1 }
+no_touch_extra:
+  - web/src/content/pricing.*
 ```
+
+The schema holds the hard limits, so a policy file can tighten them but never loosen them. Permanent ceilings are fixed in code for the same reason, and rung 4 can't be expressed at all.
 
 | Change | How | Who |
 |---|---|---|

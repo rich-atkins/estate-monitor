@@ -1,0 +1,20 @@
+# Fictional. Real site files live in a private repo (docs/03-decisions.md, D-03).
+id: example-site
+name: Example Site
+url: https://www.example.com
+repo:
+  provider: gitlab
+  project: example-group/example-site
+  app_dir: web
+uptime:
+  static_path: /about
+conversion_paths:
+  - name: contact
+    page: /contact
+    health: /api/health/contact
+heartbeat:
+  latest_path: /api/latest
+  expected: "0 9 * * 1"
+  grace_minutes: 180
+mail_domain: example.com
+analytics: none

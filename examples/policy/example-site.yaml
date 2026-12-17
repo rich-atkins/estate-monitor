@@ -1,0 +1,16 @@
+# A ceiling is the most a class may do. Demotion lowers the stored rung, not this file.
+# Promotion bars are in docs/03-decisions.md, D-08.
+site: example-site
+limits:
+  max_attempts: 2
+  max_diff_lines: 150
+  max_files: 8
+  budget_usd_per_run: 2
+classes:
+  journey-failure: { ceiling: 1 }
+  runtime-error: { ceiling: 1 }
+  broken-link: { ceiling: 1 }
+  env-missing-in-prod: { ceiling: 1 }
+  db-cold-start-timeout: { ceiling: 0 }
+no_touch_extra:
+  - web/src/content/pricing.*
