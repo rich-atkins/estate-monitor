@@ -1,16 +1,18 @@
 ---
 title: "estate-monitor: decisions"
 date: 2026-12-17
-status: open, waiting for the owner
+status: accepted by the owner on 2026-12-17
 ---
 
 # Decisions
 
 Design context is in `02-architecture.md`. **[V]** means verified in the vendor's current docs, **[I]** inferred, **[U]** unverified.
 
-## Choices for the owner
+## Accepted decisions
 
-| # | Question | Recommendation | Needed before |
+The owner accepted every recommendation on 2026-12-17. The options are kept below as the record of why. A later change gets a new dated entry here, not a silent edit.
+
+| # | Question | Decision | Needed before |
 |---|---|---|---|
 | D-01 | Where does the LLM fix step run? | Isolated sandbox started by the controller | Slice 3 |
 | D-02 | Where do the controller and scheduler run? | Vercel, as its own project | Slice 1 |
@@ -31,7 +33,7 @@ Design context is in `02-architecture.md`. **[V]** means verified in the vendor'
 
 | Option | For | Against |
 |---|---|---|
-| **A. Vercel Sandbox, running Claude Code headless** (recommended) | Isolated microVM. Network deny by default, and the API key is added outside the sandbox **[V]**. Same runtime as verification and journeys | We write the driver. Small usage cost |
+| **A. Vercel Sandbox, running Claude Code headless** (accepted) | Isolated microVM. Network deny by default, and the API key is added outside the sandbox **[V]**. Same runtime as verification and journeys | We write the driver. Small usage cost |
 | B. Claude Managed Agents | Platform-enforced dollar cap per session, restricted network, no loop to host | Beta. Session history is kept until deleted. $0.08 per running hour. Verification still needs its own sandbox |
 | C. GitLab CI in a separate private project | Closest to the brief, with an official integration | Integration is in beta **[V]**. Shares 400 free minutes a month across the group **[V]**. Every job carries a job token, and the API key sits in the job |
 | D. GitLab CI in each target repo | Simplest to set up | As C, and anyone who can push a branch can edit the job that holds the key **[I]**. Needs a CI change in every repo |
@@ -44,7 +46,7 @@ Claude Code's scheduled cloud tasks were ruled out. They run as the user's own a
 
 | Option | For | Against |
 |---|---|---|
-| **A. Vercel cron and functions, separate project** (recommended) | Already paid for. Per-minute schedules and runs of up to 800 s on Pro **[V]** | Best-effort delivery **[V]**, handled by design. Cron is now labelled legacy in favour of "Schedules" **[V]**, so the trigger stays a thin wrapper |
+| **A. Vercel cron and functions, separate project** (accepted) | Already paid for. Per-minute schedules and runs of up to 800 s on Pro **[V]** | Best-effort delivery **[V]**, handled by design. Cron is now labelled legacy in favour of "Schedules" **[V]**, so the trigger stays a thin wrapper |
 | B. GitLab scheduled pipelines | Close to the target repos | 400 minutes a month for the whole group, and 24 runs a day per schedule **[V]** |
 | C. GitHub Actions in this repo | Free for public repos **[V]** | Delays and dropped runs at busy times, and switched off after 60 days without activity **[V]**. Logs on a public repo are likely public **[I]**, which would expose the estate |
 | D. Small always-on server | Precise and flexible | A monthly cost and a machine to patch |
@@ -55,14 +57,14 @@ Claude Code's scheduled cloud tasks were ruled out. They run as the user's own a
 
 This repo is public and must not name private repos, clients or sites, so the files the brief describes can't live here with real values.
 
-- **A. Private GitLab repo** (recommended). Versioned and reviewed like code. The bot gets read access only, so it can't raise its own ceiling.
+- **A. Private GitLab repo** (accepted). Versioned and reviewed like code. The bot gets read access only, so it can't raise its own ceiling.
 - **B. Database, edited in the dashboard.** Quicker to change, but promotions lose their review trail and a dashboard flaw could grant autonomy.
 
 ## D-04 Notification channel
 
 | Option | For | Against |
 |---|---|---|
-| **A. ntfy** (recommended) | Free, with iOS and Android apps. No personal account inside the system | Anyone who knows a topic name can read it **[V]** |
+| **A. ntfy** (accepted) | Free, with iOS and Android apps. No personal account inside the system | Anyone who knows a topic name can read it **[V]** |
 | B. Email | Universal | Needs a transactional mail provider. The current mailbox provider can't be used for automated mail |
 | C. Task app | Already in daily use | Uses the owner's personal token, which breaks non-negotiable 1. Whether it would push an alert for API-created tasks is **[U]** |
 
@@ -70,7 +72,7 @@ With A, the topic name is long and random and treated as a secret. Messages carr
 
 ## D-05 Contact form check
 
-- **A. Health endpoint on a schedule, plus one real send by hand** (recommended). Proves the configuration is present without sending anything. The owner does a real send at launch and after mail changes.
+- **A. Health endpoint on a schedule, plus one real send by hand** (accepted). Proves the configuration is present without sending anything. The owner does a real send at launch and after mail changes.
 - **B. As A, plus a daily login to the mail server without sending.** Also catches an expired password. Needs a check that the provider's terms allow automated logins.
 - **C. A scheduled real send to a test mailbox.** The only full proof, but it needs a different mail provider and gives the system read access to a mailbox.
 
@@ -80,7 +82,7 @@ The endpoint requires a secret, returns booleans only and is added by MR to each
 
 | Option | For | Against |
 |---|---|---|
-| **A. Sentry, free plan** (recommended, conditional) | Grouping and readable stack traces, which the fixer needs | 5,000 errors a month **[V]**. One noisy page could use that up alone, so it needs sampling and a per-group cap. The pricing page both includes and excludes API access, so test first. Adds an SDK to each site |
+| **A. Sentry, free plan** (accepted, conditional) | Grouping and readable stack traces, which the fixer needs | 5,000 errors a month **[V]**. One noisy page could use that up alone, so it needs sampling and a per-group cap. The pricing page both includes and excludes API access, so test first. Adds an SDK to each site |
 | B. Vercel log drain into the controller | No site changes. $0.50 per GB **[V]** | We build grouping ourselves, and traces are less readable |
 | C. Vercel log API | No site changes | One day of history, one deployment at a time, no grouping **[V]**. Needs a token that could also deploy |
 
@@ -90,14 +92,14 @@ If A fails its API test, fall back to B. Two further points on A: the SDK sends 
 
 Today the plan gives the bot merge rights on `dev` from the start, with the controller holding it back until rung 3.
 
-- **A. Withhold until the first promotion** (recommended). Set "allowed to merge" on `dev` to Maintainers in both pilot repos. The bot can still push branches and open MRs, which is all rungs 1 and 2 need. GitLab enforces the limit, not our code. Promotion to rung 3 then includes restoring the right.
+- **A. Withhold until the first promotion** (accepted). Set "allowed to merge" on `dev` to Maintainers in both pilot repos. The bot can still push branches and open MRs, which is all rungs 1 and 2 need. GitLab enforces the limit, not our code. Promotion to rung 3 then includes restoring the right.
 - **B. Leave as is.** Nothing to change now, but rungs 1 and 2 rest on our own code alone.
 
-A changes pilot branch rules, so it needs the owner's explicit go-ahead.
+A changes pilot branch rules. The owner approved it on 2026-12-17 and makes the change as Maintainer.
 
 ## D-08 Promotion bars
 
-Proposed numbers, to be frozen before any data is collected:
+Frozen on 2026-12-17, before any data was collected:
 
 | Step | Bar |
 |---|---|

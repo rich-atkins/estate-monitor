@@ -1,12 +1,12 @@
 ---
 title: "estate-monitor: architecture"
 date: 2026-12-17
-status: proposal, waiting for owner decisions in 03-decisions.md
+status: accepted by the owner on 2026-12-17
 ---
 
 # Architecture
 
-This is the design for release 1. It follows the brief (`01-brief.md`) and challenges it where the current platform docs gave a reason to. Nothing here is built yet. Choices that belong to the owner are marked **D-nn** and set out in `03-decisions.md`.
+This is the design for release 1. It follows the brief (`01-brief.md`) and challenges it where the current platform docs gave a reason to. Choices that belonged to the owner are marked **D-nn** and recorded in `03-decisions.md`. Build status is in `04-progress.md`.
 
 Platform facts carry a label: **[V]** verified in the vendor's current docs, **[I]** inferred from them, **[U]** unverified and needing a test before we depend on it.
 
