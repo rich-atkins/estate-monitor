@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { probesFor } from "../src/probes.ts";
+import { tick, type TickDeps } from "../src/tick.ts";
 import { down, ok, world } from "./harness.ts";
 
 const MINUTES = 60_000;
@@ -107,5 +109,58 @@ describe("tick", () => {
     w.advance(15 * MINUTES);
     expect((await w.tick(down, down)).problems).toEqual([]);
     expect(w.git.issues).toHaveLength(1);
+  });
+});
+
+describe("browser journeys", () => {
+  const journeys = (w: Awaited<ReturnType<typeof world>>, walk: TickDeps["walk"]) =>
+    tick({ ...w.deps, probes: probesFor, ...(walk && { walk }) }, ["journey"]);
+
+  it("opens the home page and each conversion page, and submits the form where one is named", async () => {
+    const w = await world();
+    const seen: object[] = [];
+    const summary = await journeys(w, (journey) => {
+      seen.push(journey);
+      return Promise.resolve(ok);
+    });
+    expect(summary).toMatchObject({ checks: 2, failing: 0, problems: [] });
+    expect(seen).toEqual([
+      { url: "https://www.example.com", page: "/", submits: undefined },
+      { url: "https://www.example.com", page: "/contact", submits: "/api/contact" },
+    ]);
+  });
+
+  it("reports a broken browser as our problem and never as an incident", async () => {
+    const w = await world();
+    await w.owner(acting);
+    const summary = await journeys(w, () =>
+      Promise.reject(new Error("The browser gave no result")),
+    );
+    expect(summary).toMatchObject({ checks: 0, failing: 0 });
+    expect(summary.problems).toHaveLength(2);
+    expect(w.git.issues).toEqual([]);
+    expect(await w.actions()).toEqual(["journeys"]);
+  });
+
+  it("looks again within the hour if any page failed, and after three hours if none did", async () => {
+    const w = await world();
+    const broken = (page: string) =>
+      Promise.resolve(page === "/" ? ({ status: "fail", reason: "blank" } as const) : ok);
+    expect((await journeys(w, ({ page }) => broken(page))).failing).toBe(1);
+    w.advance(60 * MINUTES);
+    expect((await journeys(w, () => Promise.resolve(ok))).checks).toBe(2);
+    w.advance(60 * MINUTES);
+    expect((await journeys(w, () => Promise.resolve(ok))).checks).toBe(0);
+    w.advance(120 * MINUTES);
+    expect((await journeys(w, () => Promise.resolve(ok))).checks).toBe(2);
+  });
+
+  it("has the main tick report journeys that stop running", async () => {
+    const w = await world();
+    await journeys(w, () => Promise.resolve(ok));
+    w.advance(7 * 60 * MINUTES);
+    expect((await w.tick(ok)).problems).toEqual([]);
+    w.advance(2 * 60 * MINUTES);
+    expect((await w.tick(ok)).problems).toEqual(["Browser journeys have stopped running"]);
   });
 });

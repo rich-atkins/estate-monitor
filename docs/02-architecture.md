@@ -98,7 +98,11 @@ examples/            fictional site and policy files
 
 **Checks must not harm the site they watch:**
 - Uptime probes use a static route. Frequent probes of a database-backed page can keep a scale-to-zero database awake and cost the site owner money.
-- Journeys block requests to analytics and ad hosts, so synthetic visits don't pollute visitor numbers.
+- Journeys block requests to every other host, so synthetic visits don't reach analytics or ads.
+- Where a page names the path its form posts to, the journey fills the form in and presses the button. The browser catches the request and drops it, so the site never receives it. This proves that the page's own code works. The health endpoint covers whether a message could be delivered.
+- A form behind a human check, such as Turnstile, is opened but not submitted. The monitor doesn't try to get past one.
+- Journeys have their own function, schedule and lease, so a slow browser can't delay the uptime checks. If they stop, the main tick reports it to the outside monitor.
+- A fault in the sandbox, or a site's bot protection refusing the browser, is reported as a problem with the monitor and never becomes a site incident.
 - No journey sends real email unless the owner has approved it (D-05).
 
 ### 3.1 Conversion paths without side effects
@@ -287,18 +291,18 @@ Cases here are synthetic or redacted. Originals stay in the private config repo.
 | Item | Monthly | Basis |
 |---|---|---|
 | Claude API | up to $30 | Hard workspace limit |
-| Browser journeys | about $4 | 3-hourly, 3 min a run, 2 vCPU and 4 GB fully used. Hourly would be about $12 |
+| Browser journeys | about $2 | Estimate at US list prices, London may differ: 3-hourly, four pages, up to a minute each in its own 4 GB sandbox |
 | Fix and verify sandboxes | about $3 | 20 runs of 30 min |
 | Controller and dashboard functions | under $5 | Guess, to be measured in slice 1 |
 | Postgres, errors, push, CI for this repo | $0 | Free tiers |
-| **Total** | **about $42** | Brief: under $100, ideally about $55 |
+| **Total** | **about $40** | Brief: under $100, ideally about $55 |
 | Possible extra seat | $20 | Only if the preview test in section 11 needs it |
 
 ## 11. What must be tested before we rely on it
 
 | Unknown | Test | Needed by |
 |---|---|---|
-| Does Chromium run in the sandbox? Not documented | One journey from a saved snapshot | Slice 1 |
+| Does Chromium run in the sandbox? Playwright supports its Ubuntu version **[V]**, but it hasn't been run there | One journey from a saved snapshot | Slice 1 |
 | Does cron reach a project whose production URL is also protected? Not documented | Deploy an empty tick. Fallback: no UI, shared-secret check only | Slice 1 |
 | Does the free error-tracking plan allow API reads? Its pricing page contradicts itself | Create the account and call the API | Slice 1 |
 | Will Vercel build previews for commits by a bot? The author rule is documented for GitHub and Bitbucket, not GitLab | One trivial bot MR | Slice 3, gates rung 3 |

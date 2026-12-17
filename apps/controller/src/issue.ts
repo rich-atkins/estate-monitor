@@ -16,6 +16,10 @@ const REASONS: Record<string, string> = {
   "spf-duplicate": "The domain has more than one SPF record, so receivers may ignore both.",
   "dmarc-missing": "The domain has no DMARC record.",
   "lookup-failed": "The DNS lookup failed.",
+  blank: "The page opened in a browser, but its main heading never appeared.",
+  "no-form": "The page opened in a browser, but its form never appeared.",
+  "not-submitted":
+    "A browser filled in the form and pressed the button, but nothing was submitted.",
 };
 
 const explain = (reason: string) =>

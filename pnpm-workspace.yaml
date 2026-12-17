@@ -5,3 +5,6 @@ packages:
 # esbuild works without its install script.
 allowBuilds:
   esbuild: false
+
+minimumReleaseAgeExclude:
+  - "@vercel/sandbox@5.4.0"

@@ -46,7 +46,9 @@ Add these for **Production only**, marked sensitive:
 
 Give the cron monitor the schedule `*/15 * * * *` in UTC, a 10-minute margin, and an alert after two failures in a row. Use the same `HEALTH_SECRET` in the controller and in each site with a health endpoint.
 
-The schedule is every 15 minutes and is set by the build.
+The build sets two schedules: the main tick every 15 minutes, and browser journeys hourly at seven minutes past. A site's journeys are due every three hours, or hourly while one is failing.
+
+Journeys use Vercel Sandbox, which is billed by use. They need no extra variable or token. The first run installs the browser and checks nothing, so expect the first results an hour later. Deploy a new version before adding any new setting to the config repo, because the controller rejects settings it doesn't know.
 
 ## 4. Check it
 
@@ -57,7 +59,7 @@ select site, check_name, route, status, reason, at from check_results order by a
 select at, detail from audit_log where action = 'tick' order by at desc limit 5;
 ```
 
-`problems` in the second query should be empty.
+`problems` in the second query should be empty. Journeys have their own rows, with the action `journeys`.
 
 ## 5. Let it act
 

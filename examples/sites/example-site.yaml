@@ -12,6 +12,7 @@ conversion_paths:
   - name: contact
     page: /contact
     health: /api/health/contact
+    submits: /api/contact
 heartbeat:
   latest_path: /api/latest
   expected: "0 9 * * 1"

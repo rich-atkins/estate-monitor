@@ -28,7 +28,15 @@ export const siteSchema = z.strictObject({
   }),
   /** Routes where a failure loses a user. These outrank every other error. */
   conversion_paths: z
-    .array(z.strictObject({ name: slug, page: path, health: path.optional() }))
+    .array(
+      z.strictObject({
+        name: slug,
+        page: path,
+        health: path.optional(),
+        /** Path the page's form posts to. The browser journey fills the form in but never sends it. */
+        submits: path.optional(),
+      }),
+    )
     .default([]),
   heartbeat: z
     .strictObject({
