@@ -35,7 +35,7 @@ describe("isConfirmed", () => {
 
 describe("fingerprint", () => {
   it("can't be made to collide by moving text between fields", () => {
-    const base = { site: "a", cls: "broken-link", reason: "r" } as const;
+    const base = { site: "a", cls: "broken-link", signature: "r" } as const;
     expect(fingerprint({ ...base, route: '/x","r' })).not.toBe(
       fingerprint({ ...base, route: "/x" }),
     );

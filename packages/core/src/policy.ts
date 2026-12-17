@@ -13,6 +13,7 @@ export const INCIDENT_CLASSES = [
   "deploy-drift",
   "analytics-not-collecting",
   "mail-dns",
+  "tls-expiry",
   "db-cold-start-timeout",
   "stale-server-action",
 ] as const;
@@ -23,6 +24,7 @@ export type IncidentClass = (typeof INCIDENT_CLASSES)[number];
 export const PERMANENT_RUNG_1: ReadonlySet<IncidentClass> = new Set([
   "env-missing-in-prod",
   "mail-dns",
+  "tls-expiry",
   "pipeline-missed-run",
   "deploy-drift",
 ]);

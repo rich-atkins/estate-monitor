@@ -1,0 +1,19 @@
+{
+  "name": "@estate-monitor/controller",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@estate-monitor/checks": "workspace:*",
+    "@estate-monitor/core": "workspace:*",
+    "@estate-monitor/providers": "workspace:*",
+    "@neondatabase/serverless": "^1.2.2"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "esbuild": "^0.28.2"
+  }
+}
