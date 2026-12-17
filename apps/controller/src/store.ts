@@ -65,16 +65,23 @@ export class Store {
     return row ? rungSchema.safeParse(row["rung"]).data : 1;
   }
 
+  /** When a check last ran on a site. It counts as failing if any of its routes failed that time. */
   async lastRun(site: string, check: CheckName): Promise<LastRun | undefined> {
     const [row] = await this.#query(
-      `select at, status from check_results where site = $1 and check_name = $2
-       order by at desc limit 1`,
+      `with latest as (
+         select distinct on (route) at, status from check_results
+         where site = $1 and check_name = $2
+         order by route, at desc
+       ), newest as (select max(at) as at from latest)
+       select newest.at, bool_or(latest.status = 'fail') as failing
+       from latest, newest where latest.at > newest.at - interval '10 minutes'
+       group by newest.at`,
       [site, check],
     );
     if (!row) return undefined;
     return {
       at: new Date(row["at"] as string | Date),
-      status: row["status"] === "pass" ? "pass" : "fail",
+      status: row["failing"] === false ? "pass" : "fail",
     };
   }
 

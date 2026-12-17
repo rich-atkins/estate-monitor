@@ -3,26 +3,31 @@ import {
   fingerprint,
   isConfirmed,
   isDue,
+  journeysOverdue,
   may,
   nextTransition,
+  type CheckName,
   type CheckResult,
   type Policy,
 } from "@estate-monitor/core";
+import type { Outcome } from "@estate-monitor/checks";
 import type { GitProvider } from "@estate-monitor/providers";
 import { loadEstate } from "./config.ts";
 import { markerFor, renderIssue, renderRecovered, renderReturned } from "./issue.ts";
-import { probesFor, type Probe } from "./probes.ts";
+import { probesFor, type Probe, type ProbeTools } from "./probes.ts";
 import type { Incident, Store } from "./store.ts";
 
 const CONFIRM = { failures: 2, spanMs: 60_000 };
 const RECHECK_AFTER_MS = 61_000;
 const KEEP_RESULTS_MS = 30 * 24 * 60 * 60 * 1000;
 
-export interface TickDeps {
+/** Everything that needs no browser. */
+const PLAIN_CHECKS = CHECKS.filter((check) => check !== "journey");
+
+export interface TickDeps extends ProbeTools {
   store: Store;
   git: GitProvider;
   configProject: string;
-  healthSecret: string | undefined;
   now: () => Date;
   sleep: (ms: number) => Promise<void>;
   probes?: typeof probesFor;
@@ -42,7 +47,10 @@ interface Watched {
   probe: Probe;
 }
 
-export async function tick(deps: TickDeps): Promise<TickSummary> {
+export async function tick(
+  deps: TickDeps,
+  checks: readonly CheckName[] = PLAIN_CHECKS,
+): Promise<TickSummary> {
   const { store, git, now } = deps;
   const estate = await loadEstate(git, deps.configProject);
   const problems = [...estate.problems];
@@ -57,21 +65,33 @@ export async function tick(deps: TickDeps): Promise<TickSummary> {
 
   const due: Watched[] = [];
   for (const { site, policy } of estate.sites) {
-    for (const check of CHECKS) {
+    if (!checks.includes("journey")) {
+      await guard(async () => {
+        if (journeysOverdue(await store.lastRun(site.id, "journey"), now())) {
+          throw new Error("Browser journeys have stopped running");
+        }
+      });
+    }
+    for (const check of checks) {
       await guard(async () => {
         if (!isDue(check, site, await store.lastRun(site.id, check), now())) return;
-        for (const probe of (deps.probes ?? probesFor)(site, check, deps.healthSecret)) {
+        for (const probe of (deps.probes ?? probesFor)(site, check, deps)) {
           due.push({ siteId: site.id, project: site.repo.project, policy, probe });
         }
       });
     }
   }
 
-  const runAll = (batch: Watched[]) =>
-    Promise.all(
+  const runAll = async (batch: Watched[]) => {
+    const results = await Promise.all(
       batch.map(async (watched) => {
         const at = now();
-        const outcome = await watched.probe.run(at);
+        // A check that breaks on our side says nothing about the site, so it leaves no result.
+        let outcome: Outcome | undefined;
+        await guard(async () => {
+          outcome = await watched.probe.run(at);
+        });
+        if (!outcome) return undefined;
         const { check, route, cls } = watched.probe;
         const result: CheckResult = {
           site: watched.siteId,
@@ -85,6 +105,8 @@ export async function tick(deps: TickDeps): Promise<TickSummary> {
         return { watched, result };
       }),
     );
+    return results.filter((item) => item !== undefined);
+  };
 
   let latest = await runAll(due);
   const failed = latest.filter(({ result }) => result.status === "fail");
@@ -168,6 +190,7 @@ export async function tick(deps: TickDeps): Promise<TickSummary> {
     failing: latest.filter(({ result }) => result.status === "fail").length,
     problems,
   };
-  await store.audit({ action: "tick", configVersion: estate.version, detail: summary });
+  const action = checks.includes("journey") ? "journeys" : "tick";
+  await store.audit({ action, configVersion: estate.version, detail: summary });
   return summary;
 }
