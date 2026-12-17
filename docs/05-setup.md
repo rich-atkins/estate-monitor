@@ -1,0 +1,67 @@
+---
+title: "estate-monitor: setup"
+date: 2026-12-17
+---
+
+# Setup
+
+How to stand up the controller. It starts with the kill switch **on**, so it watches and records but opens no issues until you turn that off.
+
+Keep real names, tokens and connection strings out of this repo.
+
+## 1. Config repo
+
+Create a **private** GitLab project and give the bot the Reporter role. Add `sites/<id>.yaml` and `policy/<id>.yaml` for each site, following `examples/`. A site with no valid policy file is watched but never acted on.
+
+## 2. Database
+
+1. Create a Neon project on the free plan, in London if offered, because the function runs there (`regions` in `apps/controller/build.mjs`).
+2. In the SQL editor, run all of `db/001_init.sql`.
+3. Give the controller's role a long random password: `alter role controller login password '...';`
+4. Copy the **pooled** connection string and replace its user and password with `controller` and that password. Never give the controller the owner's connection string: the weaker role is what makes the audit log append-only and the kill switch out of its reach.
+
+## 3. Controller
+
+Create a Vercel project from this repo:
+
+| Setting | Value |
+|---|---|
+| Root directory | `apps/controller` |
+| Framework | Other |
+| Production branch | `main` |
+| Ignored build step | Only build production |
+
+Build and install commands come from `apps/controller/vercel.json`.
+
+Add these for **Production only**, marked sensitive:
+
+| Variable | Value |
+|---|---|
+| `CRON_SECRET` | A random value, from `openssl rand -hex 32` |
+| `DATABASE_URL` | The `controller` role's connection string |
+| `GITLAB_TOKEN` | The bot's token |
+| `CONFIG_PROJECT` | Full path of the private config project |
+| `HEALTH_SECRET` | Only once a site has a health endpoint |
+| `SENTRY_CRON_URL` | Check-in URL of the outside cron monitor |
+
+The schedule is every 15 minutes and is set by the build.
+
+## 4. Check it
+
+Within 15 minutes the database should have results:
+
+```sql
+select site, check_name, route, status, reason, at from check_results order by at desc limit 20;
+select at, detail from audit_log where action = 'tick' order by at desc limit 5;
+```
+
+`problems` in the second query should be empty.
+
+## 5. Let it act
+
+```sql
+update settings set value = 'off' where key = 'kill_switch';  -- allow actions
+update settings set value = 'on' where key = 'kill_switch';   -- stop everything
+```
+
+Run these as the owner in the SQL editor. The controller's role can't. If the database is out of reach, revoking the bot's token stops all writes to your repos.
