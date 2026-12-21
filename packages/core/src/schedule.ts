@@ -1,7 +1,15 @@
 import { lastDueRun } from "./heartbeat.ts";
 import type { Site } from "./site.ts";
 
-export const CHECKS = ["uptime", "conversion", "heartbeat", "tls", "mail-dns", "journey"] as const;
+export const CHECKS = [
+  "uptime",
+  "conversion",
+  "heartbeat",
+  "tls",
+  "mail-dns",
+  "journey",
+  "drift",
+] as const;
 export type CheckName = (typeof CHECKS)[number];
 
 const MINUTE = 60_000;
@@ -24,7 +32,7 @@ export function isDue(check: CheckName, site: Site, last: LastRun | undefined, n
   const age = now.getTime() - last.at.getTime() + SLACK;
   if (last.status === "fail" && age >= 60 * MINUTE) return true;
   if (check === "journey") return age >= 3 * 60 * MINUTE;
-  if (check === "tls") return age >= DAY;
+  if (check === "tls" || check === "drift") return age >= DAY;
   if (check === "mail-dns") return age >= 7 * DAY;
 
   // Heartbeat: once per publish window, after its grace period. Asking more often could keep a

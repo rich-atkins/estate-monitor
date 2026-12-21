@@ -1,9 +1,14 @@
 import { z } from "zod";
-import type { GitProvider, Issue } from "./provider.ts";
+import type { GitProvider, Issue, Unreleased } from "./provider.ts";
 
 const LABEL = "estate-monitor";
 const issueSchema = z.object({ iid: z.int(), description: z.string().nullable() });
 const PAGE = 100;
+const compareSchema = z.object({
+  commits: z.array(z.object({ committed_date: z.string(), parent_ids: z.array(z.string()) })),
+  diffs: z.array(z.unknown()),
+  compare_timeout: z.boolean().optional(),
+});
 
 export class GitLab implements GitProvider {
   readonly #token: string;
@@ -50,6 +55,23 @@ export class GitLab implements GitProvider {
 
   async comment(project: string, iid: number, body: string): Promise<void> {
     await this.#call("POST", `${projectPath(project)}/issues/${String(iid)}/notes`, { body });
+  }
+
+  async unreleased(project: string, from: string, to: string): Promise<Unreleased> {
+    const query = new URLSearchParams({ from, to, straight: "false" });
+    const response = await this.#call(
+      "GET",
+      `${projectPath(project)}/repository/compare?${query.toString()}`,
+    );
+    const { commits, diffs, compare_timeout } = compareSchema.parse(await response.json());
+    return {
+      // A comparison too large to finish certainly changed something.
+      changed: diffs.length > 0 || compare_timeout === true,
+      commits: commits.map((c) => ({
+        at: new Date(c.committed_date),
+        merge: c.parent_ids.length > 1,
+      })),
+    };
   }
 
   async readYaml(project: string, dirs: string[]) {
