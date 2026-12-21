@@ -4,10 +4,12 @@ import {
   checkMailDns,
   checkTls,
   checkUptime,
+  judgeDrift,
   type Journey,
   type Outcome,
 } from "@estate-monitor/checks";
 import type { CheckName, IncidentClass, Site } from "@estate-monitor/core";
+import type { GitProvider } from "@estate-monitor/providers";
 
 export interface Probe {
   check: CheckName;
@@ -20,11 +22,13 @@ export interface ProbeTools {
   healthSecret: string | undefined;
   /** Runs a journey in an isolated browser. Only the journeys endpoint has one. */
   walk?: (journey: Journey) => Promise<Outcome>;
+  /** Read-only use here: comparing branches. */
+  git?: GitProvider;
 }
 
 /** Turns a site's config into the checks it needs. */
 export function probesFor(site: Site, check: CheckName, tools: ProbeTools): Probe[] {
-  const { healthSecret, walk } = tools;
+  const { healthSecret, walk, git } = tools;
   const { heartbeat, mail_domain } = site;
   switch (check) {
     case "uptime":
@@ -79,6 +83,19 @@ export function probesFor(site: Site, check: CheckName, tools: ProbeTools): Prob
         cls: () => "journey-failure",
         run: () => walk({ url: site.url, page, submits }),
       }));
+    }
+    case "drift": {
+      if (!git) throw new Error("No Git host is available for the drift check");
+      const { project, integration_branch: to, production_branch: from } = site.repo;
+      return [
+        {
+          check,
+          route: `${to} -> ${from}`,
+          cls: () => "deploy-drift",
+          run: async (now) =>
+            judgeDrift(await git.unreleased(project, from, to), site.deploy_drift_days, now),
+        },
+      ];
     }
   }
 }

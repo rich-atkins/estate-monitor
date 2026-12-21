@@ -40,6 +40,7 @@ export class FakeGit implements GitProvider {
     this.comments.push(body);
     return Promise.resolve();
   }
+  unreleased: GitProvider["unreleased"] = () => Promise.resolve({ changed: false, commits: [] });
   readYaml() {
     return Promise.resolve({ version: "abc", files: this.files });
   }

@@ -196,7 +196,7 @@ Any one of these lowers the class to rung 1 and notifies the owner: a bot MR is 
 
 The field note argues that permissions above the rung should be removed, not just discouraged. This design meets that for `main`. It does **not** fully meet it for `dev`: if the bot's role may merge to `dev`, it may do so at every rung, and only the controller's own code holds it back.
 
-There is a stronger option: keep `dev` merge rights with Maintainers until the first class earns rung 3. The Git host then enforces the fence (D-07).
+There is a stronger option: keep `dev` merge rights with Maintainers until the first class earns rung 3, so the Git host enforces the fence. The owner chose not to (D-07, overridden 2026-12-17), so below rung 3 the fence is the controller's code, and tests prove it stays closed.
 
 ## 6. The fix loop
 
