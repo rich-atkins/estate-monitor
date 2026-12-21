@@ -23,6 +23,8 @@ describe("isDue", () => {
     ["tls", 24, true],
     ["mail-dns", 24 * 6, false],
     ["mail-dns", 24 * 7, true],
+    ["drift", 23, false],
+    ["drift", 24, true],
   ])("%s, last passed %d hours ago: %s", (check, hours, expected) => {
     expect(isDue(check, site, ago(hours), now)).toBe(expected);
   });
