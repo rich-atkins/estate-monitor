@@ -20,7 +20,7 @@ The owner accepted every recommendation on 2026-12-17. The options are kept belo
 | D-04 | Which notification channel? | ntfy, with content-free messages | Slice 2 |
 | D-05 | How is the contact form checked? | Health endpoint on a schedule, real send by hand | Slice 1 |
 | D-06 | Where do application errors come from? | Sentry free plan, if its API works there | Slice 1 |
-| D-07 | Should the bot keep merge rights on `dev` now? | No, withhold until the first class earns rung 3 | Slice 3 |
+| D-07 | Should the bot keep merge rights on `dev` now? | Yes. Overridden by the owner on 2026-12-17: Developers keep merge rights on `dev`, and `main` (Maintainers only) is the human gate | Slice 3 |
 | D-08 | What are the promotion bars? | The numbers below, frozen before data arrives | Slice 1 |
 | D-09 | How are deployments and secrets isolated from `dev`? | No standing secrets on `dev` pipelines | Slice 3 |
 | D-10 | Which Claude models? | Opus 5.5 to reproduce and fix, Haiku 5.5 to summarise | Slice 3 |
@@ -96,6 +96,16 @@ Today the plan gives the bot merge rights on `dev` from the start, with the cont
 - **B. Leave as is.** Nothing to change now, but rungs 1 and 2 rest on our own code alone.
 
 A changes pilot branch rules. The owner approved it on 2026-12-17 and makes the change as Maintainer.
+
+### Override, 2026-12-17
+
+The owner overrode A: Developers, the bot included, keep merge rights on `dev` in both pilots, and no pilot branch rules change. `main`, where only Maintainers can merge, stays the human gate for production.
+
+What this means:
+
+- Below rung 3, only the controller's own code stops the bot merging to `dev`. So that code has to be provably closed: `merge-to-integration` needs rung 3, `may()` refuses it below rung 3 and whenever any input can't be read, and the Git provider has no merge call at all today. Tests prove each of these, and the provider test fails the moment a merge call is added, so it can't arrive without its rung check.
+- A stolen bot token could merge to `dev` until it is revoked (T6). It still can't reach `main`.
+- D-09 is unchanged and must still be closed before slice 3, so that code merged to `dev` can't reach production secrets.
 
 ## D-08 Promotion bars
 

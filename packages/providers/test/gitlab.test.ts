@@ -55,3 +55,12 @@ describe("GitLab", () => {
     await expect(failure).rejects.toThrow(/^GitLab POST failed: 404$/);
   });
 });
+
+// D-07 override: the Git host doesn't stop the bot merging to `dev`, so the controller's code must.
+// No merge call exists yet. Adding one fails this test, so it can't arrive without its rung check.
+describe("merge capability", () => {
+  it("doesn't exist on the Git provider", () => {
+    const methods = Object.getOwnPropertyNames(GitLab.prototype);
+    expect(methods.filter((name) => /merge|accept|approve|rebase/i.test(name))).toEqual([]);
+  });
+});

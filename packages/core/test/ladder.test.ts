@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { effectiveRung, may, policySchema, type Authority, type Rung } from "../src/index.ts";
+import {
+  ACTION_RUNG,
+  effectiveRung,
+  may,
+  policySchema,
+  type Authority,
+  type Rung,
+} from "../src/index.ts";
 
 const policyWith = (ceiling: Rung) =>
   policySchema.parse({
@@ -43,5 +50,29 @@ describe("may", () => {
     expect(may("open-merge-request", "broken-link", atTwo)).toBe(true);
     expect(may("merge-to-integration", "broken-link", atTwo)).toBe(false);
     expect(may("merge-to-integration", "broken-link", authority())).toBe(true);
+  });
+});
+
+// Merge rights on `dev` are not withheld by the Git host (D-07 override), so this is the fence.
+describe("merging to the integration branch", () => {
+  const rungs: Rung[] = [0, 1, 2, 3];
+  const switches: Authority["killSwitch"][] = ["off", "on", undefined];
+
+  it("needs rung 3", () => {
+    expect(ACTION_RUNG["merge-to-integration"]).toBe(3);
+  });
+
+  it("is refused for every combination below rung 3, and whenever anything can't be read", () => {
+    for (const ceiling of rungs)
+      for (const storedRung of [...rungs, undefined])
+        for (const killSwitch of switches)
+          for (const policy of [policyWith(ceiling), undefined]) {
+            const allowed =
+              killSwitch === "off" && policy !== undefined && storedRung === 3 && ceiling === 3;
+            const auth = { policy, storedRung, killSwitch };
+            expect(may("merge-to-integration", "broken-link", auth), JSON.stringify(auth)).toBe(
+              allowed,
+            );
+          }
   });
 });

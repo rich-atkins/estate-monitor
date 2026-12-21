@@ -9,7 +9,7 @@ date: 2026-12-17
 |---|---|
 | Design | Accepted 2026-12-17 |
 | Foundations | Done |
-| 1. Watch | In progress: checks, incidents, state store, schedule and issue opening running on both pilots. Browser journeys built, not yet deployed. Error source and deploy drift still to do |
+| 1. Watch | In progress: checks, incidents, state store, schedule and issue opening running on both pilots. Browser journeys deployed 2026-12-17, first results not yet confirmed. Error source and deploy drift still to do |
 | 2. Tell | Not started |
 | 3. Fix | Not started |
 | 4. Release | Not started |
@@ -21,12 +21,11 @@ Every incident class on every site is at rung 1 or below. The controller runs ev
 
 | Item | Blocks |
 |---|---|
-| Turn on Site A's conversion check in the private config | Spotting a form that can't send |
-| Health endpoint on Site B, built in that site's own repo | Conversion check on Site B |
-| Decide on a separate read-only token for build sessions | Checking live results without asking the owner |
+| Health endpoint on Site B, being built in that site's own repo, then its secret and config line | Conversion check on Site B |
 | Confirm the error-tracking account has no payment card | Being sure the trial ends at no cost |
-| Create the dedicated Claude workspace with a $30 monthly limit | Slice 3 |
-| Set "allowed to merge" on `dev` to Maintainers in both pilots (D-07) | Slice 3 |
+| Confirm the first browser journey results | Turning on Site A's form-submit journey |
+| Close D-09 (deployment and secret isolation) on both pilots | Slice 3 |
+| Create the Claude API key for the workspace, once slice 3 names the setting | Slice 3 |
 
 ## Carried forward
 
@@ -44,3 +43,5 @@ Every incident class on every site is at rung 1 or below. The controller runs ev
 - **2026-12-17:** outside cron monitor connected. Two faked failures produced one alert email, and the next real run cleared it. A controller that stops checking in altogether hasn't been tested.
 - **2026-12-17:** a manual send found that Site A's contact form had no mail settings in production and still thanked visitors. Settings added and a real send confirmed. The form now shows an error when nothing is sent, and the site has a health endpoint for the conversion check.
 - **2026-12-17:** browser journeys built. Each one runs in a throwaway sandbox that can reach one site and holds no credentials. Tested in a real Chrome against a local site, including proof that a submitted form never reaches the server. The built script was also run by hand from a laptop against both pilots, with nothing submitted: all four pages open, and Site A's form submits. Site B's form has a human check, so it is only opened. The sandbox itself hasn't been run yet.
+- **2026-12-17:** browser journeys released. Site A's conversion check turned on and passing. A separate read-only token for build sessions verified. The owner overrode D-07: developers keep merge rights on `dev`, and `main` stays the human gate.
+- **2026-12-21:** D-07 override recorded. Tests now prove that merging to `dev` is refused below rung 3 and whenever any input can't be read, and that the Git provider has no merge call yet. The dedicated Claude workspace with its spending limit exists.
