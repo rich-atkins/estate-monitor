@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import { GitLab } from "@estate-monitor/providers";
 import { neon } from "@neondatabase/serverless";
+import { ntfy } from "./notify.ts";
 import { Store } from "./store.ts";
 import type { TickDeps, TickSummary } from "./tick.ts";
 
@@ -55,6 +56,7 @@ export function endpoint({ lease, run, done }: Endpoint) {
           git: new GitLab(required("GITLAB_TOKEN")),
           configProject: required("CONFIG_PROJECT"),
           healthSecret: process.env["HEALTH_SECRET"],
+          notify: ntfy(process.env["NTFY_TOPIC"], process.env["DASHBOARD_URL"]),
           now: () => new Date(),
           sleep: async (ms) => {
             await sleep(ms);

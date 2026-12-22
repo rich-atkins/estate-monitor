@@ -158,6 +158,15 @@ export class Store {
     await this.#query(`update incidents set issue_iid = $2 where id = $1`, [id, iid]);
   }
 
+  /** When the owner was last pushed about this kind of thing, from the audit log. */
+  async lastPush(kind: string): Promise<Date | undefined> {
+    const [row] = await this.#query(
+      `select max((detail->>'at')::timestamptz) as at from audit_log where action = 'notified' and detail->>'kind' = $1`,
+      [kind],
+    );
+    return row?.["at"] ? new Date(row["at"] as string) : undefined;
+  }
+
   async audit(entry: {
     action: string;
     site?: string;
