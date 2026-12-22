@@ -28,6 +28,57 @@ describe("tick", () => {
     expect(w.git.issues[0]).toMatchObject({ project: "example-group/example-site" });
   });
 
+  it("pushes once when it opens an issue, and not while the fault carries on", async () => {
+    const w = await world();
+    await w.owner(acting);
+    const pushes: string[] = [];
+    w.deps.notify = ({ message }) => {
+      pushes.push(message);
+      return Promise.resolve();
+    };
+    await w.tick(down, down);
+    w.advance(15 * MINUTES);
+    await w.tick(down, down);
+    expect(pushes).toEqual(["1 new or returning incident. Details are on the dashboard."]);
+  });
+
+  it("doesn't push about an incident it isn't allowed to act on", async () => {
+    const w = await world();
+    const pushes: string[] = [];
+    w.deps.notify = ({ message }) => {
+      pushes.push(message);
+      return Promise.resolve();
+    };
+    await w.tick(down, down);
+    expect(pushes).toEqual([]);
+  });
+
+  it("pushes about its own problems at most once a day", async () => {
+    const w = await world();
+    let pushes = 0;
+    w.deps.notify = () => {
+      pushes += 1;
+      return Promise.resolve();
+    };
+    w.git.files.set("sites/broken.yaml", "id: [");
+    await w.tick();
+    w.advance(15 * MINUTES);
+    await w.tick();
+    expect(pushes).toBe(1);
+    w.advance(DAY);
+    await w.tick();
+    expect(pushes).toBe(2);
+  });
+
+  it("reports a failed push as a problem and carries on", async () => {
+    const w = await world();
+    await w.owner(acting);
+    w.deps.notify = () => Promise.reject(new Error("ntfy failed: 429"));
+    const summary = await w.tick(down, down);
+    expect(summary.problems).toEqual(["ntfy failed: 429"]);
+    expect(w.git.issues).toHaveLength(1);
+  });
+
   it("records but doesn't act while the kill switch is on, then catches up", async () => {
     const w = await world();
     await w.tick(down, down);

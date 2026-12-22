@@ -43,8 +43,12 @@ Add these for **Production only**, marked sensitive:
 | `CONFIG_PROJECT` | Full path of the private config project |
 | `HEALTH_SECRET` | Only once a site has a health endpoint |
 | `SENTRY_CRON_URL` | Check-in URL of the outside cron monitor |
+| `NTFY_TOPIC` | Optional. A random ntfy.sh topic of 32 to 64 letters and digits, for example from `openssl rand -hex 24`. Anyone who knows it can read the pushes, so treat it as a secret. Unset means no pushes |
+| `DASHBOARD_URL` | Optional. Opened when a push is tapped |
 
 Give the cron monitor the schedule `*/15 * * * *` in UTC, a 10-minute margin, and an alert after two failures in a row. Use the same `HEALTH_SECRET` in the controller and in each site with a health endpoint.
+
+Pushes never name a site, route or error. The controller sends one when it opens or reopens an issue, and once a day at most when it hits problems of its own. Subscribe to the topic in the ntfy app to receive them.
 
 The build sets two schedules: the main tick every 15 minutes, and browser journeys hourly at seven minutes past. A site's journeys are due every three hours, or hourly while one is failing.
 

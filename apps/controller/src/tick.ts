@@ -13,6 +13,7 @@ import {
 import type { Outcome } from "@estate-monitor/checks";
 import type { GitProvider } from "@estate-monitor/providers";
 import { loadEstate } from "./config.ts";
+import { pushFor, type Notify } from "./notify.ts";
 import { markerFor, renderIssue, renderRecovered, renderReturned } from "./issue.ts";
 import { probesFor, type Probe, type ProbeTools } from "./probes.ts";
 import type { Incident, Store } from "./store.ts";
@@ -31,6 +32,8 @@ export interface TickDeps extends ProbeTools {
   now: () => Date;
   sleep: (ms: number) => Promise<void>;
   probes?: typeof probesFor;
+  /** Pushes to the owner. Unset means there is nowhere to send to. */
+  notify?: Notify | undefined;
 }
 
 export interface TickSummary {
@@ -139,6 +142,9 @@ export async function tick(
     return true;
   }
 
+  /** Incidents this run opened or reopened, and acted on. */
+  let opened = 0;
+
   async function settle({ watched, result }: { watched: Watched; result: CheckResult }) {
     const { siteId, project } = watched;
     if (result.status === "pass") {
@@ -173,6 +179,7 @@ export async function tick(
       await git.comment(project, incident.issueIid, renderReturned(result));
       acted = true;
     }
+    if (acted && (transition === "open" || transition === "reopen")) opened += 1;
     if (transition !== "update") {
       const { check, route, cls, reason } = result;
       const detail = { incident: incident.id, check, route, cls, reason, acted };
@@ -182,6 +189,17 @@ export async function tick(
 
   // One at a time, so two failures on one site can't race each other.
   for (const item of latest) await guard(() => settle(item));
+  const { notify } = deps;
+  if (notify) {
+    await guard(async () => {
+      const push = pushFor(opened, problems.length, await store.lastPush("problems"), now());
+      if (!push) return;
+      const { kind, ...message } = push;
+      await notify(message);
+      const detail = { kind, at: now().toISOString() };
+      await store.audit({ action: "notified", configVersion: estate.version, detail });
+    });
+  }
   await guard(() => store.prune(new Date(now().getTime() - KEEP_RESULTS_MS)));
 
   const summary: TickSummary = {
