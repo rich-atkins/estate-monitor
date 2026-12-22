@@ -238,6 +238,19 @@ importers:
         specifier: ^1.66.0
         version: 1.66.0
 
+  apps/dashboard:
+    dependencies:
+      '@neondatabase/serverless':
+        specifier: ^1.2.2
+        version: 1.2.2
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.6.3
+        version: 0.6.3
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+
   packages/checks:
     dependencies:
       '@estate-monitor/core':

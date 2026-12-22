@@ -10,7 +10,7 @@ date: 2026-12-17
 | Design | Accepted 2026-12-17 |
 | Foundations | Done |
 | 1. Watch | In progress: checks, incidents, state store, schedule and issue opening running on both pilots. Browser journeys running every 3 hours. Deploy drift built, not yet deployed. Error source still to do |
-| 2. Tell | Not started |
+| 2. Tell | In progress: read-only dashboard built, not yet deployed |
 | 3. Fix | Not started |
 | 4. Release | Not started |
 | 5. Record | Not started |
@@ -48,3 +48,4 @@ Every incident class on every site is at rung 1 or below. The controller runs ev
 - **2026-12-21:** D-07 override recorded. Tests now prove that merging to `dev` is refused below rung 3 and whenever any input can't be read, and that the Git provider has no merge call yet. The dedicated Claude workspace with its spending limit exists.
 - **2026-12-21:** browser journeys confirmed in the sandbox: three runs, all four pages passing on both pilots. The form-submit line for Site A is ready in the private config.
 - **2026-12-21:** deploy drift check built. Once a day it compares each site's integration and production branches through the Git host, read-only, and fails when an unreleased change has waited longer than the site's `deploy_drift_days` (30 by default). Merges back from production that change no files don't count. Tried by hand, read-only, on both pilots: Site A has nothing waiting, and Site B has months of unreleased work, which is already known. Neither policy lists `deploy-drift`, so results are recorded and no issue is opened.
+- **2026-12-22:** read-only dashboard built as plain pages rendered on the server, by the owner's choice over Next.js. It shows each site's latest checks, open and recent incidents, stored rungs, the kill switch and the audit log. Its database role can only read, which tests prove against the real schema. It sends no scripts, and text from watched sites is escaped. Access is through Vercel Authentication on every URL.

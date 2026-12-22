@@ -61,7 +61,18 @@ select at, detail from audit_log where action = 'tick' order by at desc limit 5;
 
 `problems` in the second query should be empty. Journeys have their own rows, with the action `journeys`.
 
-## 5. Let it act
+## 5. Dashboard
+
+1. In Neon's SQL editor, run all of `db/002_dashboard.sql`, then `alter role dashboard login password '...';` with a new long random password.
+2. In Vercel, add a second project from this repo with **Root Directory** `apps/dashboard` and **Framework Preset** Other.
+3. Before the first deploy, open **Settings > Deployment Protection**, choose **All Deployments**, and turn on **Vercel Authentication**. Without this, anyone with the link could read the page.
+4. Set `DATABASE_URL` to the pooled connection string with the user `dashboard` and its password. Never the owner's or the controller's.
+5. Deploy, then check that a private browser window is asked to log in to Vercel, and that the page loads once you're logged in.
+6. Optionally, set the controller's `DASHBOARD_URL` to the dashboard's address, so tapping a push opens it.
+
+The dashboard only reads. Its role is refused on every write, which a test proves.
+
+## 6. Let it act
 
 ```sql
 update settings set value = 'off' where key = 'kill_switch';  -- allow actions
