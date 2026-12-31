@@ -8,7 +8,9 @@ const HEADERS = {
   "content-security-policy":
     "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   "x-content-type-options": "nosniff",
-  "referrer-policy": "no-referrer",
+  // Not no-referrer: under that, a browser's form post sends `Origin: null` and every command is refused.
+  // same-origin still sends nothing to other sites.
+  "referrer-policy": "same-origin",
   "x-robots-tag": "noindex, nofollow",
   "cache-control": "no-store",
 };
