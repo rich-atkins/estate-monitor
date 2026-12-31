@@ -240,6 +240,9 @@ importers:
 
   apps/dashboard:
     dependencies:
+      '@estate-monitor/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@neondatabase/serverless':
         specifier: ^1.2.2
         version: 1.2.2
@@ -250,6 +253,9 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+      playwright-core:
+        specifier: ^1.66.0
+        version: 1.66.0
 
   packages/checks:
     dependencies:

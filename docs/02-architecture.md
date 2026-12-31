@@ -70,7 +70,7 @@ TypeScript throughout, in one pnpm workspace:
 
 ```
 apps/controller      scheduled entry points and webhook receiver
-apps/dashboard       read-only pages rendered on the server (not Next.js, see 03-decisions)
+apps/dashboard       pages rendered on the server, plus stop and acknowledge (not Next.js, see 03-decisions)
 packages/core        pure logic: incidents, policy, gates, budgets (no I/O)
 packages/providers   git provider interface, GitLab implementation
 packages/checks      HTTP, TLS, DNS, heartbeat and journey runners
@@ -256,14 +256,14 @@ There is one rolling MR from `dev` to `main` per repo. It lists every change on 
 | T5 | Preview builds run unreviewed code with preview environment variables | Preview environments must hold no production secrets. Required before rung 2 on a site | Owner must confirm per site |
 | T6 | Bot token stolen | Short expiry, held by the controller only, cannot merge to `main`, revocable in one step | It can write to `dev` and branches until revoked |
 | T7 | Hosting token stolen. Vercel tokens have project scope but no documented read-only scope **[V]**, so one could promote a build to production and bypass `main` | **No hosting API token in release 1.** Deploy events arrive by signed webhook and preview URLs from the MR | Less deploy detail |
-| T8 | Dashboard compromised | Separate project with no repo credentials. Its DB role can read and add owner commands | An attacker could stop the system or restore a class up to its ceiling. They can't raise a ceiling |
+| T8 | Dashboard compromised | Separate project with no repo credentials. Its DB role can read and add owner commands of two kinds, stop and acknowledge, which the schema enforces. It can't restart the system: only a change to the setting in the database does that. Commands must come from the dashboard's own page | An attacker could stop the system or mark incidents acknowledged. They can't restart it, restore a class or raise a ceiling |
 | T9 | Runaway spend or loops | Section 6 limits, two attempts per incident, cool-downs | At most the workspace limit |
 | T10 | Audit log altered | The controller's DB role has insert and select only on that table. Weekly export, since free-plan history is 6 hours **[V]** | The database owner account |
 | T11 | Private details leak through this public repo | Private config repo, redacted casebook, a CI check for private identifiers, no estate jobs in this repo's public CI | Human error in PR text |
 | T12 | A forged webhook or cron call | Signature and shared-secret checks. Webhooks only prompt a fresh look and never trigger a write directly | Nuisance load |
 | T13 | The monitor fails silently | External cron monitor with its own email route | That service being down too |
 
-**Kill switch.** One setting, read before every autonomous action, stops all of them while checks continue. If the dashboard is unavailable, revoking the bot token does the same job from GitLab.
+**Kill switch.** One setting, read before every autonomous action, stops all of them while checks continue. The owner can also press stop on the dashboard. That holds until the owner next changes the setting in the database, so the dashboard can stop the system but never restart it. If the dashboard is unavailable, revoking the bot token does the same job from GitLab.
 
 ## 8. Data
 
@@ -274,7 +274,7 @@ There is one rolling MR from `dev` to `main` per repo. It lists every change on 
 | `class_state` | Effective rung per site and class |
 | `runs` | Each LLM or verify run: cost, duration, outcome, artifact hash |
 | `merge_requests`, `releases` | What we opened and what happened to it |
-| `owner_commands` | Acknowledge, mark wrong, restore, kill switch |
+| `owner_commands` | Stop and acknowledge, added by the dashboard. Mark wrong and restore come with demotion |
 | `audit_log` | Append-only record of each decision with its inputs, policy version and result |
 | `leases` | Tick locks |
 

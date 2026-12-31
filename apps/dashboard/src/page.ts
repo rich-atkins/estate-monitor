@@ -54,9 +54,22 @@ function sites(latest: Latest[], now: Date): string {
     .join("");
 }
 
+/** A one-button form that posts a command back to this page. */
+const button = (label: string, fields: Record<string, string>) =>
+  `<form method="post" action="/">${Object.entries(fields)
+    .map(([name, value]) => `<input type="hidden" name="${name}" value="${escape(value)}">`)
+    .join("")}<button type="submit">${label}</button></form>`;
+
+const acknowledge = (r: IncidentRow) =>
+  r.status !== "open"
+    ? ""
+    : r.acknowledged
+      ? `<span class="muted">acknowledged</span>`
+      : button("Acknowledge", { command: "acknowledge", incident: String(r.id) });
+
 const incidents = (rows: IncidentRow[], now: Date) =>
   table(
-    ["Site", "Class", "Route", "Status", "Reason", "Opened", "Last seen", "Times", "Issue"],
+    ["Site", "Class", "Route", "Status", "Reason", "Opened", "Last seen", "Times", "Issue", ""],
     rows.map((r) => [
       escape(r.site),
       escape(r.cls),
@@ -67,6 +80,7 @@ const incidents = (rows: IncidentRow[], now: Date) =>
       r.closedAt ? `closed ${when(r.closedAt, now)}` : when(r.lastSeenAt, now),
       String(r.timesOpened),
       r.issue === undefined ? "none" : `#${String(r.issue)}`,
+      acknowledge(r),
     ]),
     "No open incidents, and none closed in the last 14 days.",
   );
@@ -91,14 +105,23 @@ h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:32px 0 8px;border-bott
 .muted{color:var(--muted);font-weight:normal}table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600}
 code{font:13px ui-monospace,monospace;word-break:break-all}.badge{font-weight:600}.good{color:var(--good)}.bad{color:var(--bad)}
-.status{display:flex;gap:24px;flex-wrap:wrap;margin:8px 0}.warn{color:var(--warn);font-weight:600}`;
+.status{display:flex;gap:24px;flex-wrap:wrap;margin:8px 0}.warn{color:var(--warn);font-weight:600}
+form{display:inline;margin:0}button{font:inherit;font-size:13px;padding:2px 10px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--fg);cursor:pointer}
+.stop button{border-color:var(--bad);color:var(--bad);font-weight:600}`;
 
 export function renderPage(view: View, now: Date): string {
   const stale = !view.lastRun.tick || now.getTime() - view.lastRun.tick.getTime() > 35 * MINUTE;
   const kill =
     view.killSwitch === "off"
-      ? `<span class="good">off</span>: acting up to each class's rung`
-      : `<span class="warn">${escape(view.killSwitch ?? "unreadable")}</span>: checks run, nothing acts`;
+      ? `<span class="good">off</span>: acting up to each class's rung <span class="stop">${button(
+          "Stop all action",
+          { command: "stop" },
+        )}</span>`
+      : `<span class="warn">${view.killSwitch ?? "unreadable"}</span>: checks run, nothing acts${
+          view.stoppedAt
+            ? `. Stopped from here ${when(view.stoppedAt, now)}; only a change to the setting in the database restarts it`
+            : ""
+        }`;
   const open = view.incidents.filter((i) => i.status === "open").length;
   const failing = view.latest.filter((r) => r.status !== "pass").length;
   return `<!doctype html>
@@ -121,6 +144,6 @@ export function renderPage(view: View, now: Date): string {
   )}
 <h2>Visitors</h2><p class="muted">Not configured for any site yet (D-11).</p>
 <h2>Audit log</h2>${audit(view.audit, now)}
-<p class="muted">Rendered ${when(now, now)}. Read-only.</p>
+<p class="muted">Rendered ${when(now, now)}. The dashboard can stop the system and acknowledge incidents. It can't restart anything or raise a rung.</p>
 </body></html>`;
 }

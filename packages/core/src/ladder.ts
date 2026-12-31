@@ -32,3 +32,22 @@ export function effectiveRung(cls: IncidentClass, authority: Authority): Rung {
 export function may(action: Action, cls: IncidentClass, authority: Authority): boolean {
   return ACTION_RUNG[action] <= effectiveRung(cls, authority);
 }
+
+const valid = (at: Date | undefined): at is Date => at !== undefined && !Number.isNaN(at.getTime());
+
+/**
+ * The kill switch as it stands. The database setting is the master switch, and only the database
+ * owner can change it. A stop from the dashboard holds until the owner next changes that setting,
+ * so the dashboard can stop the system but never restart it. Anything unreadable counts as on.
+ */
+export function killSwitchState(
+  setting: unknown,
+  settingChangedAt: Date | undefined,
+  lastStop: Date | undefined,
+): "on" | "off" | undefined {
+  if (setting !== "on" && setting !== "off") return undefined;
+  if (setting === "on") return "on";
+  if (lastStop === undefined) return "off";
+  if (!valid(lastStop) || !valid(settingChangedAt)) return "on";
+  return lastStop.getTime() >= settingChangedAt.getTime() ? "on" : "off";
+}
