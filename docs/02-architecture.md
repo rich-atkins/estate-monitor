@@ -70,7 +70,7 @@ TypeScript throughout, in one pnpm workspace:
 
 ```
 apps/controller      scheduled entry points and webhook receiver
-apps/dashboard       Next.js UI
+apps/dashboard       read-only pages rendered on the server (not Next.js, see 03-decisions)
 packages/core        pure logic: incidents, policy, gates, budgets (no I/O)
 packages/providers   git provider interface, GitLab implementation
 packages/checks      HTTP, TLS, DNS, heartbeat and journey runners

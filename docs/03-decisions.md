@@ -175,6 +175,8 @@ A check confirms data is actually arriving, because "enabled" and "collecting" a
 | GitLab provider only, behind an interface | Brief, section 2 |
 | CI workflow files in this repo are committed by the owner | The bot deliberately lacks that permission |
 | Repo and folder name | Both are already `estate-monitor` |
+| Dashboard is plain pages rendered on the server, not Next.js (owner, 2026-12-22) | It is the only web-facing part that holds a database login, so it gets the smallest dependency tree: one database driver, no browser scripts. A departure from the brief |
+| Dashboard access is Vercel's All Deployments protection with Vercel Authentication | Free on every plan and covers production and generated URLs **[V]**. No login code of our own |
 
 ## Where the brief's open questions went
 
