@@ -1,4 +1,5 @@
 import {
+  killSwitchState,
   rungSchema,
   type CheckName,
   type CheckResult,
@@ -17,6 +18,9 @@ export interface Incident {
   closedAt: Date | undefined;
   issueIid: number | undefined;
 }
+
+const optionalDate = (value: unknown) =>
+  value instanceof Date || typeof value === "string" ? new Date(value) : undefined;
 
 const toIncident = (row: Row): Incident => ({
   id: Number(row["id"]),
@@ -51,9 +55,19 @@ export class Store {
     );
   }
 
+  /** The setting, unless the owner has pressed stop on the dashboard since it last changed. */
   async killSwitch(): Promise<"on" | "off" | undefined> {
-    const [row] = await this.#query(`select value from settings where key = 'kill_switch'`);
-    return row?.["value"] === "on" || row?.["value"] === "off" ? row["value"] : undefined;
+    const [row] = await this.#query(
+      `select value, changed_at,
+              (select max(issued_at) from owner_commands where kind = 'stop') as stopped_at
+       from settings where key = 'kill_switch'`,
+    );
+    if (!row) return undefined;
+    return killSwitchState(
+      row["value"],
+      optionalDate(row["changed_at"]),
+      optionalDate(row["stopped_at"]),
+    );
   }
 
   /** A class with no row hasn't been moved yet, and every class starts at rung 1. */
@@ -156,6 +170,15 @@ export class Store {
 
   async linkIssue(id: number, iid: number): Promise<void> {
     await this.#query(`update incidents set issue_iid = $2 where id = $1`, [id, iid]);
+  }
+
+  /** When the owner was last pushed about this kind of thing, from the audit log. */
+  async lastPush(kind: string): Promise<Date | undefined> {
+    const [row] = await this.#query(
+      `select max((detail->>'at')::timestamptz) as at from audit_log where action = 'notified' and detail->>'kind' = $1`,
+      [kind],
+    );
+    return row?.["at"] ? new Date(row["at"] as string) : undefined;
   }
 
   async audit(entry: {

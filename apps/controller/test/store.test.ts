@@ -8,6 +8,8 @@ describe("what the controller's database role can't do", () => {
     ["empty the audit log", "truncate audit_log"],
     ["turn off its kill switch", "update settings set value = 'off'"],
     ["raise its own rung", "insert into class_state values ('s', 'broken-link', 3)"],
+    ["issue an owner command", "insert into owner_commands (kind) values ('stop')"],
+    ["withdraw a stop", "delete from owner_commands"],
   ])("%s", async (_, sql) => {
     const { store, query } = await database();
     await store.audit({ action: "test" });
@@ -37,6 +39,25 @@ describe("limits read from the database", () => {
     expect(await store.killSwitch()).toBeUndefined();
     await owner("delete from settings");
     expect(await store.killSwitch()).toBeUndefined();
+  });
+
+  it("is on after a stop from the dashboard, until the owner next changes the setting", async () => {
+    const { store, owner } = await database();
+    await owner("update settings set value = 'off'");
+    expect(await store.killSwitch()).toBe("off");
+    // Steps are a few ms apart: a stop at the same instant as a change counts as on.
+    await owner("select pg_sleep(0.02); insert into owner_commands (kind) values ('stop')");
+    expect(await store.killSwitch()).toBe("on");
+    await owner("select pg_sleep(0.02); update settings set value = 'off'");
+    expect(await store.killSwitch()).toBe("off");
+  });
+
+  it("counts as unreadable if the owner commands can't be read", async () => {
+    const { store, owner } = await database();
+    await owner(
+      "update settings set value = 'off'; revoke select on owner_commands from controller",
+    );
+    await expect(store.killSwitch()).rejects.toThrow(/permission denied/);
   });
 
   it("starts an unmoved class at rung 1", async () => {
