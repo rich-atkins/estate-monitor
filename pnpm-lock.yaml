@@ -240,6 +240,9 @@ importers:
 
   apps/dashboard:
     dependencies:
+      '@estate-monitor/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@neondatabase/serverless':
         specifier: ^1.2.2
         version: 1.2.2

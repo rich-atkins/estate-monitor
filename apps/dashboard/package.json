@@ -7,6 +7,7 @@
     "build": "node build.mjs"
   },
   "dependencies": {
+    "@estate-monitor/core": "workspace:*",
     "@neondatabase/serverless": "^1.2.2"
   },
   "devDependencies": {

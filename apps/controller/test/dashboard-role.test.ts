@@ -1,13 +1,15 @@
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { describe, expect, it } from "vitest";
+import { MIGRATIONS } from "./harness.ts";
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 
 async function asDashboard() {
   const db = new PGlite();
-  await db.exec(read("db/001_init.sql"));
-  await db.exec(read("db/002_dashboard.sql"));
+  for (const file of MIGRATIONS) await db.exec(read(file));
+  await db.exec(`insert into incidents (fingerprint, site, check_name, cls, route, reason, status, opened_at, last_seen_at)
+    values ('f', 's', 'uptime', 'journey-failure', '/', 'http-500', 'open', now(), now())`);
   await db.exec("set role dashboard");
   return db;
 }
@@ -15,9 +17,41 @@ async function asDashboard() {
 describe("dashboard role", () => {
   it("can read what the dashboard shows", async () => {
     const db = await asDashboard();
-    for (const table of ["check_results", "incidents", "class_state", "settings", "audit_log"]) {
+    const tables = [
+      "check_results",
+      "incidents",
+      "class_state",
+      "settings",
+      "audit_log",
+      "owner_commands",
+    ];
+    for (const table of tables) {
       await expect(db.query(`select * from ${table} limit 1`)).resolves.toBeDefined();
     }
+  });
+
+  it("can press stop and acknowledge an incident", async () => {
+    const db = await asDashboard();
+    await db.exec(`insert into owner_commands (kind) values ('stop')`);
+    await db.exec(`insert into owner_commands (kind, incident_id) values ('acknowledge', 1)`);
+    const { rows } = await db.query("select kind from owner_commands order by id");
+    expect(rows).toEqual([{ kind: "stop" }, { kind: "acknowledge" }]);
+  });
+
+  it.each([
+    ["restart the system", "insert into owner_commands (kind) values ('resume')"],
+    ["acknowledge nothing", "insert into owner_commands (kind) values ('acknowledge')"],
+    [
+      "acknowledge a missing incident",
+      "insert into owner_commands (kind, incident_id) values ('acknowledge', 99)",
+    ],
+    [
+      "attach an incident to a stop",
+      "insert into owner_commands (kind, incident_id) values ('stop', 1)",
+    ],
+  ])("is refused by the schema if it tries to %s", async (_, sql) => {
+    const db = await asDashboard();
+    await expect(db.exec(sql)).rejects.toThrow(/violates/);
   });
 
   it.each([
@@ -31,6 +65,13 @@ describe("dashboard role", () => {
     ],
     ["close an incident", "update incidents set status = 'closed', closed_at = now()"],
     ["take the controller's lease", "select * from leases"],
+    [
+      "backdate a stop",
+      "insert into owner_commands (kind, issued_at) values ('stop', '2000-01-01')",
+    ],
+    ["withdraw a stop", "delete from owner_commands"],
+    ["move a stop", "update owner_commands set issued_at = '2000-01-01'"],
+    ["mark the setting changed", "update settings set changed_at = now()"],
   ])("can't %s", async (_, sql) => {
     const db = await asDashboard();
     await expect(db.exec(sql)).rejects.toThrow(/permission denied/);

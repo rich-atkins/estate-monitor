@@ -42,6 +42,11 @@ describe("tick", () => {
   it.each([
     ["the class is demoted", "insert into class_state values ('example-site','journey-failure',0)"],
     ["the kill switch is missing", "delete from settings"],
+    [
+      "the owner pressed stop on the dashboard",
+      "insert into owner_commands (kind) values ('stop')",
+    ],
+    ["owner commands can't be read", "revoke select on owner_commands from controller"],
   ])("doesn't act when %s", async (_, sql) => {
     const w = await world();
     await w.owner(`${acting}; ${sql}`);

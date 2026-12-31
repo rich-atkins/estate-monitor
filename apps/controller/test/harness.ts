@@ -7,10 +7,12 @@ import { tick, type TickDeps } from "../src/tick.ts";
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 
+export const MIGRATIONS = ["db/001_init.sql", "db/002_dashboard.sql", "db/003_owner_commands.sql"];
+
 /** A real Postgres with the real schema. `query` runs as the restricted role, `owner` doesn't. */
 export async function database() {
   const db = new PGlite();
-  await db.exec(read("db/001_init.sql"));
+  for (const file of MIGRATIONS) await db.exec(read(file));
   await db.exec("set role controller");
   const query: Query = async (text, params) =>
     (await db.query<Record<string, unknown>>(text, params)).rows;

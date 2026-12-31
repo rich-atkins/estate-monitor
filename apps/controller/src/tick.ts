@@ -120,12 +120,22 @@ export async function tick(
   const audit = (action: string, site: string, detail: object) =>
     store.audit({ action, site, configVersion: estate.version, detail });
 
+  /** A limit that can't be read counts as unreadable, so nothing acts and the rest is still recorded. */
+  const read = async <T>(limit: () => Promise<T>): Promise<T | undefined> => {
+    try {
+      return await limit();
+    } catch (error) {
+      problems.push(error instanceof Error ? error.message : "unknown error");
+      return undefined;
+    }
+  };
+
   /** Reads every limit afresh, immediately before acting. */
   const allowed = async ({ siteId, policy }: Watched, cls: CheckResult["cls"]) =>
     may("open-issue", cls, {
       policy,
-      storedRung: await store.storedRung(siteId, cls),
-      killSwitch: await store.killSwitch(),
+      storedRung: await read(() => store.storedRung(siteId, cls)),
+      killSwitch: await read(() => store.killSwitch()),
     });
 
   async function ensureIssue(watched: Watched, incident: Incident, result: CheckResult) {

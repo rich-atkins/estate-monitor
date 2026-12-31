@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ACTION_RUNG,
   effectiveRung,
+  killSwitchState,
   may,
   policySchema,
   type Authority,
@@ -74,5 +75,42 @@ describe("merging to the integration branch", () => {
               allowed,
             );
           }
+  });
+});
+
+describe("killSwitchState", () => {
+  const changed = new Date("2026-03-01T10:00:00Z");
+  const before = new Date("2026-03-01T09:00:00Z");
+  const after = new Date("2026-03-01T11:00:00Z");
+
+  it("follows the database setting when there is no stop", () => {
+    expect(killSwitchState("on", changed, undefined)).toBe("on");
+    expect(killSwitchState("off", changed, undefined)).toBe("off");
+  });
+
+  it("is on after a stop from the dashboard, until the owner next changes the setting", () => {
+    expect(killSwitchState("off", changed, after)).toBe("on");
+    expect(killSwitchState("off", changed, changed)).toBe("on");
+    expect(killSwitchState("off", changed, before)).toBe("off");
+  });
+
+  it("can't be turned off by a stop being old when the setting is on", () => {
+    expect(killSwitchState("on", changed, before)).toBe("on");
+  });
+
+  it.each([
+    ["a missing setting", undefined, changed, undefined],
+    ["an odd setting", "maybe", changed, undefined],
+    ["a non-string setting", 0, changed, undefined],
+  ])("reads %s as unreadable", (_, setting, at, stop) => {
+    expect(killSwitchState(setting, at, stop)).toBeUndefined();
+  });
+
+  it.each([
+    ["an unreadable change time", undefined, after],
+    ["an invalid change time", new Date(Number.NaN), before],
+    ["an invalid stop time", changed, new Date(Number.NaN)],
+  ])("fails closed with %s", (_, at, stop) => {
+    expect(killSwitchState("off", at, stop)).toBe("on");
   });
 });

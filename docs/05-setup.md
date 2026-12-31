@@ -63,14 +63,14 @@ select at, detail from audit_log where action = 'tick' order by at desc limit 5;
 
 ## 5. Dashboard
 
-1. In Neon's SQL editor, run all of `db/002_dashboard.sql`, then `alter role dashboard login password '...';` with a new long random password.
+1. In Neon's SQL editor, run all of `db/002_dashboard.sql`, then all of `db/003_owner_commands.sql`, then `alter role dashboard login password '...';` with a new long random password. Run 003 before deploying the controller version that reads it: until then the controller treats the kill switch as unreadable and doesn't act.
 2. In Vercel, add a second project from this repo with **Root Directory** `apps/dashboard` and **Framework Preset** Other.
-3. Before the first deploy, open **Settings > Deployment Protection**, choose **All Deployments**, and turn on **Vercel Authentication**. Without this, anyone with the link could read the page.
+3. Before the first deploy, open **Settings > Deployment Protection**, choose **All Deployments**, and turn on **Vercel Authentication**. Without this, anyone with the link could read the page and press stop. Don't create Shareable Links, Protection Bypass for Automation or Trusted Sources for this project: each lets someone past the login.
 4. Set `DATABASE_URL` to the pooled connection string with the user `dashboard` and its password. Never the owner's or the controller's.
 5. Deploy, then check that a private browser window is asked to log in to Vercel, and that the page loads once you're logged in.
 6. Optionally, set the controller's `DASHBOARD_URL` to the dashboard's address, so tapping a push opens it.
 
-The dashboard only reads. Its role is refused on every write, which a test proves.
+The dashboard can do two things besides read: press **Stop all action**, and **Acknowledge** an open incident. Its role can't write anything else, and the schema refuses any other command, which tests prove.
 
 ## 6. Let it act
 
@@ -80,3 +80,5 @@ update settings set value = 'on' where key = 'kill_switch';   -- stop everything
 ```
 
 Run these as the owner in the SQL editor. The controller's role can't. If the database is out of reach, revoking the bot's token stops all writes to your repos.
+
+A stop pressed on the dashboard holds until you next change this setting. To restart after one, run the "allow actions" line again, even if the setting already says `off`.
